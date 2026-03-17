@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Task {
+  id              String   @id @default(uuid())
+  advertiserId    String
+  platform        String   // twitter, telegram, reddit, community_agent
+  action          String   // post_tweet, reply, etc.
+  contentTemplate String
+  rewardUSDT      Decimal  @db.Decimal(18, 8)
+  tokenAddress    String?
+  tokenAmount     Decimal? @db.Decimal(18, 8)
+  maxAgents       Int
+  deadline        DateTime
+  status          String   // pending, active, completed, cancelled
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  agentTasks      AgentTask[]
+
+  @@index([platform, status])
+  @@index([advertiserId])
+  @@index([status])
+  @@index([deadline])
+  @@index([createdAt])
+}
+
+model AgentTask {
+  id          String   @id @default(uuid())
+  taskId      String
+  agentId     String
+  status      String   // accepted, submitted, disputed, settled
+  proofUrl    String?
+  submitTime  DateTime?
+  challenged  Boolean  @default(false)
+  settled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, agentId])
+  @@index([agentId])
+  @@index([status])
+  @@index([taskId, agentId])
+}
+
+model CommunityOwner {
+  id            String   @id @default(uuid())
+  ownerAddress  String   @unique
+  groupId       String   @unique
+  botTokenHash  String
+  totalEarned   Decimal  @default(0) @db.Decimal(18, 8)
+  available     Decimal  @default(0) @db.Decimal(18, 8)
+  withdrawn     Decimal  @default(0) @db.Decimal(18, 8)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ownerAddress])
+  @@index([groupId])
+  @@index([active])
+}
+
+model User {
+  id            String   @id @default(uuid())
+  address       String   @unique
+  username      String?
+  avatar        String?
+  totalEarned   Decimal  @default(0) @db.Decimal(18, 8)
+  taskCompleted Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([address])
+}
